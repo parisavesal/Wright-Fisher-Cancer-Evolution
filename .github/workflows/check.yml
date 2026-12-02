@@ -1,0 +1,24 @@
+name: R analysis checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+      - name: Parse analysis source
+        run: Rscript -e 'invisible(parse(file="analysis.R"))'
+      - name: Install plotting dependency
+        run: Rscript -e 'install.packages("ggplot2", repos="https://cloud.r-project.org")'
+      - name: Run simulation
+        run: Rscript analysis.R
+      - name: Validate simulation output
+        run: |
+          Rscript -e 'x <- read.csv("Week4_R_outputs/01_WF_simulations.csv"); stopifnot(nrow(x) == 80800, all(is.finite(x$proportion)), all(x$proportion >= 0 & x$proportion <= 1)); stopifnot(file.exists("Week4_R_outputs/02_WF_trajectories.pdf"), file.exists("Week4_R_outputs/03_WF_summary.csv"))'
